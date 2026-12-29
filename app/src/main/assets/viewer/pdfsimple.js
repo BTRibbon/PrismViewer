@@ -475,7 +475,7 @@
       case "unreadable":
         return [
           "This PDF could not be read",
-          "Gander could not read the file it was given. Opening it again usually settles this."
+          "PrismViewer could not read the file it was given. Opening it again usually settles this."
         ];
       default:
         return ["Could not render this PDF", "Its renderer stopped."];

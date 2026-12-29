@@ -69,7 +69,7 @@ vwFetchDoc("buffer")
     if (!kind) {
       throw new Error("It does not begin the way an OpenDocument, Rich Text, Word " +
         "97-2003 or PowerPoint 97-2003 file does. If it was saved by an older Word, Word 2 " +
-        "say, Gander cannot read it; re-saving it in any of those formats will help.");
+        "say, PrismViewer cannot read it; re-saving it in any of those formats will help.");
     }
     if (kind === "doc") kind = vwCompoundKind(new Uint8Array(buffer));
     return VW_PROSE_READERS[kind](buffer, document.getElementById("container"));

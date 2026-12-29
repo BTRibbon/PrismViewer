@@ -32,6 +32,8 @@ internal class DocumentServer(
     private val uri: Uri,
     private val kind: FileKind,
     private val mime: String,
+    private val name: String,
+    private val ext: String,
     openedIn: String?,
     private val simplePdf: () -> SimplePdf?,
 ) {
@@ -55,6 +57,15 @@ internal class DocumentServer(
             return docResponse(
                 request.requestHeaders["Range"], total,
                 guessEncoding = url.getQueryParameter(ENCODING_QUERY) == "guess",
+            )
+        }
+        // Universal binary inspector metadata (magic bytes + capped SHA-256 + size).
+        if (ours && kind == FileKind.UNSUPPORTED && url.path == "/inspect") {
+            val json = BinaryInspector.inspectJson(resolver, uri, name, ext, mime, total)
+            return WebResourceResponse(
+                "application/json", "utf-8", 200, "OK",
+                mapOf("X-Content-Type-Options" to "nosniff"),
+                ByteArrayInputStream(json.toByteArray(Charsets.UTF_8))
             )
         }
         // The simple view's pages, drawn by its isolated renderer. See SimplePdf.
@@ -94,8 +105,8 @@ internal class DocumentServer(
      */
     private fun docResponse(range: String?, total: Long, guessEncoding: Boolean = false): WebResourceResponse {
         return try {
-            // Only for a document too big to hold whole: see RANGE_THRESHOLD_BYTES.
-            val rangeable = useRanges(total)
+            // Always allow ranges for the Universal Binary Inspector so even small files paginate cleanly.
+            val rangeable = useRanges(total) || (kind == FileKind.UNSUPPORTED && total > 0)
             val span = if (rangeable) range?.let { parseRange(it, total) } else null
             // The document is on the pages' own host, which ViewerPolicy trusts for
             // scripts and styles. nosniff means the browser will only run it as either

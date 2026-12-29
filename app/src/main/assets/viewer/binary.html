@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- The policy in ViewerPolicy.kt, which says why each part is there. ViewerPolicyTest
+     keeps this copy word for word the same as that one, in every page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Inspector</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    background: var(--vw-ground);
+    color: var(--vw-ink);
+    font-family: -apple-system, Roboto, "Segoe UI", sans-serif;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: calc(24px + var(--vw-foot-room, 0px));
+    margin: 0;
+  }
+  .meta-card {
+    background: var(--vw-card);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    box-shadow: 0 1px 3px var(--vw-shadow);
+    border: 1px solid rgba(128, 128, 128, 0.16);
+  }
+  .meta-title {
+    font-size: 16px;
+    font-weight: 700;
+    word-break: break-word;
+    margin: 0 0 4px;
+  }
+  .meta-badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--vw-accent);
+    margin-bottom: 10px;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .meta-label {
+    opacity: 0.65;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .meta-val {
+    font-family: ui-monospace, "Roboto Mono", monospace;
+    word-break: break-all;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  .btn {
+    flex: 1 1 140px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    background: var(--vw-card);
+    color: var(--vw-ink);
+    font: 600 13.5px -apple-system, Roboto, sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-primary {
+    background: var(--vw-accent);
+    color: var(--vw-accent-ink);
+    border-color: transparent;
+  }
+  .btn:disabled { opacity: 0.4; }
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+  }
+  .pager .btn {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .pager-info {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 12px;
+    font-family: ui-monospace, "Roboto Mono", monospace;
+    opacity: 0.8;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hex-card {
+    background: var(--vw-card);
+    border-radius: 14px;
+    padding: 12px;
+    border: 1px solid rgba(128, 128, 128, 0.16);
+    box-shadow: 0 1px 3px var(--vw-shadow);
+    overflow-x: auto;
+  }
+  .hex-dump {
+    margin: 0;
+    font-family: ui-monospace, "Roboto Mono", monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre;
+    tab-size: 2;
+  }
+  .offset-row {
+    display: flex;
+    gap: 6px;
+    margin: 10px 0 0;
+  }
+  .offset-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--vw-field-line);
+    background: var(--vw-field);
+    color: var(--vw-ink);
+    font: 13px ui-monospace, "Roboto Mono", monospace;
+  }
+  .note {
+    font-size: 12px;
+    opacity: 0.7;
+    margin: 8px 2px 0;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+  <div class="meta-card">
+    <div class="meta-title" id="fileName">Loading…</div>
+    <div class="meta-badge" id="detectedType">Inspecting file signature…</div>
+    <div class="meta-grid">
+      <div class="meta-label">Size</div><div class="meta-val" id="fileSize">—</div>
+      <div class="meta-label">MIME</div><div class="meta-val" id="fileMime">—</div>
+      <div class="meta-label">Magic</div><div class="meta-val" id="magicHex">—</div>
+      <div class="meta-label">SHA-256</div><div class="meta-val" id="fileHash">—</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btnOpenElsewhere">Open in another app</button>
+    <button type="button" class="btn" id="btnAsText">View as text</button>
+  </div>
+
+  <div class="pager">
+    <button type="button" class="btn" id="btnPrev" disabled>Prev</button>
+    <div class="pager-info" id="pageInfo">0x00000000</div>
+    <button type="button" class="btn" id="btnNext" disabled>Next</button>
+  </div>
+
+  <div class="hex-card">
+    <pre class="hex-dump" id="hexDump">Reading bytes…</pre>
+    <form class="offset-row" id="offsetForm">
+      <input type="text" class="offset-input" id="offsetInput" placeholder="Jump to hex offset (e.g. 0x1000)">
+      <button type="submit" class="btn" style="flex:0 0 auto;min-height:38px;">Go</button>
+    </form>
+  </div>
+
+  <div class="note">Universal Inspector streams only the current 4 KB page so even huge binary files open safely with zero memory spike.</div>
+
+<script src="app.js"></script>
+<script src="binary.js"></script>
+</body>
+</html>

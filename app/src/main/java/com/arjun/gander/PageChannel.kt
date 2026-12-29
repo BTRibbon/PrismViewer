@@ -74,6 +74,6 @@ internal class PageChannel {
          * mode go over the channel too, as does where in any other document the reader is.
          */
         fun handedTo(kind: FileKind, searchesItself: Boolean): Boolean =
-            searchesItself || kind.paged || kind.turnsOver || kind.keepsSpot
+            searchesItself || kind.paged || kind.turnsOver || kind.keepsSpot || kind == FileKind.UNSUPPORTED
     }
 }

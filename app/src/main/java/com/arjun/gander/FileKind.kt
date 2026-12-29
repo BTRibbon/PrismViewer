@@ -51,7 +51,7 @@ enum class FileKind(val page: String) {
 
     /** A .zip, which is listed rather than drawn: see ArchiveBrowser. Issue #30. */
     ARCHIVE(""),
-    UNSUPPORTED("unsupported.html");
+    UNSUPPORTED("binary.html");
 
     /**
      * Counted in pages: its page says which one is on screen. A PDF, in either view, and a Word

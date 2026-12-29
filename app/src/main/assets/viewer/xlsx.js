@@ -1200,7 +1200,7 @@ function vwArtMissing(item) {
   var name = document.createElement("b");
   name.textContent = item.kind === "chart" ? (item.title || "Chart") : "Picture";
   var why = document.createElement("span");
-  why.textContent = item.kind === "chart" ? "A chart Gander can't draw yet" : "A picture in a format Gander can't show";
+  why.textContent = item.kind === "chart" ? "A chart PrismViewer can't draw yet" : "A picture in a format PrismViewer can't show";
   el.appendChild(name);
   el.appendChild(why);
   return el;

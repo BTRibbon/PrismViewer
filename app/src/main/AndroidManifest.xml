@@ -9,6 +9,15 @@
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
+    <!-- Package visibility for Samsung Notes handoff and "Open in another app" (adds zero permissions). -->
+    <queries>
+        <package android:name="com.samsung.android.app.notes" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <!-- Auto Backup is off because the only thing it could copy is worthless. The recents
          list is SAF content URIs, and Recents.all filters every entry against
          contentResolver.persistedUriPermissions; those grants are per install and do not
@@ -119,12 +128,22 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text-template" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
                 <data android:mimeType="application/msword" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
                 <data android:mimeType="application/rtf" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="text/vcard" />
+                <data android:mimeType="message/rfc822" />
                 <!-- An STL, by every type it is sent as. The last is the one Android itself
                      gives a .stl, and so the one a file manager sends: see FileKind. -->
                 <data android:mimeType="model/stl" />
@@ -141,55 +160,13 @@
                      matches on the type alone, never the file's name, so this is the only way
                      Gander is offered one. Once it is here it goes by its name: see FileKind. -->
                 <data android:mimeType="application/octet-stream" />
+                <!-- Universal catch-all so Messenger/Zalo/Telegram/My Files can open any file in PrismViewer. -->
+                <data android:mimeType="*/*" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/pdf" />
-                <data android:mimeType="text/*" />
-                <data android:mimeType="application/json" />
-                <data android:mimeType="application/xml" />
-                <data android:mimeType="application/x-subrip" />
-                <data android:mimeType="application/javascript" />
-                <data android:mimeType="application/x-ruby" />
-                <data android:mimeType="application/x-sql" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
-                <!-- As in the VIEW filter above, both spellings of .docm, .pptm, .xlsm and .xlsb. -->
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.template" />
-                <data android:mimeType="application/vnd.ms-word.document.macroEnabled.12" tools:ignore="AppLinkUrlError" />
-                <data android:mimeType="application/vnd.ms-word.document.macroenabled.12" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.template" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.slideshow" />
-                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.template" />
-                <data android:mimeType="application/vnd.ms-powerpoint.presentation.macroEnabled.12" tools:ignore="AppLinkUrlError" />
-                <data android:mimeType="application/vnd.ms-powerpoint.presentation.macroenabled.12" />
-                <data android:mimeType="application/vnd.ms-excel" />
-                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" tools:ignore="AppLinkUrlError" />
-                <data android:mimeType="application/vnd.ms-excel.sheet.macroenabled.12" />
-                <data android:mimeType="application/vnd.ms-excel.sheet.binary.macroEnabled.12" tools:ignore="AppLinkUrlError" />
-                <data android:mimeType="application/vnd.ms-excel.sheet.binary.macroenabled.12" />
-                <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
-                <data android:mimeType="application/vnd.oasis.opendocument.text" />
-                <data android:mimeType="application/vnd.oasis.opendocument.text-template" />
-                <data android:mimeType="application/msword" />
-                <data android:mimeType="application/vnd.ms-powerpoint" />
-                <data android:mimeType="application/rtf" />
-                <data android:mimeType="application/epub+zip" />
-                <data android:mimeType="application/zip" />
-                <data android:mimeType="application/x-zip-compressed" />
-                <data android:mimeType="model/stl" />
-                <data android:mimeType="model/x.stl-binary" />
-                <data android:mimeType="model/x.stl-ascii" />
-                <data android:mimeType="application/sla" />
-                <data android:mimeType="application/vnd.ms-pki.stl" />
-                <data android:mimeType="application/dxf" />
-                <data android:mimeType="application/x-dxf" />
-                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

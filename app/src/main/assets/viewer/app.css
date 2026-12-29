@@ -8,16 +8,16 @@
  * pdf.html, pptx.html and imgweb.html paint their own and are still left alone.
  */
 :root {
-  --vw-ground: #ECE8DF;
-  --vw-card: #ffffff;
-  --vw-ink: #1E1B15;
+  --vw-ground: #F1F4F9;
+  --vw-card: #FFFFFF;
+  --vw-ink: #0F172A;
   /* The password prompt's field */
-  --vw-field: #ffffff;
-  --vw-field-line: #CFC5B2;
-  --vw-accent: #af2d18;
-  --vw-accent-ink: #ffffff;
-  --vw-error-ink: #8c1d18;
-  --vw-shadow: rgba(0, 0, 0, 0.15);
+  --vw-field: #FFFFFF;
+  --vw-field-line: #CBD5E1;
+  --vw-accent: #2563EB;
+  --vw-accent-ink: #FFFFFF;
+  --vw-error-ink: #DC2626;
+  --vw-shadow: rgba(15, 23, 42, 0.12);
 
   /*
    * How many CSS px a page is laid out at for each one the phone shows.
@@ -256,29 +256,23 @@ body { background: var(--vw-ground); }
  */
 @media (prefers-color-scheme: dark) {
   :root {
-    --vw-ground: #17130A;
-    --vw-card: #2D2A23;
-    --vw-ink: #E7E2D9;
-    --vw-field: #17130A;
-    --vw-field-line: #6B6250;
-    --vw-accent: #FFB39E;
-    --vw-accent-ink: #650B00;
-    --vw-error-ink: #F2B8B5;
-    --vw-shadow: rgba(0, 0, 0, 0.5);
+    --vw-ground: #000000;
+    --vw-card: #12151C;
+    --vw-ink: #F1F5F9;
+    --vw-field: #0B0D12;
+    --vw-field-line: #334155;
+    --vw-accent: #60A5FA;
+    --vw-accent-ink: #0B1F44;
+    --vw-error-ink: #F87171;
+    --vw-shadow: rgba(0, 0, 0, 0.55);
   }
 }
 
-/*
- * The cards in night mode. The tokens above turn over with the *system* scheme, and night mode
- * exists for a reader whose system is not dark: without this, an error or a password prompt is a
- * white card most of the screen wide on an otherwise black page. The values are the night tokens'
- * own, so a phone that is in dark mode sees no change and the two routes agree.
- */
 @media screen {
-  html.vw-night .vw-status { background: #2D2A23; color: #E7E2D9; }
-  html.vw-night .vw-status.vw-error { border-left-color: #F2B8B5; }
-  html.vw-night .vw-error-title { color: #F2B8B5; }
-  html.vw-night .vw-elsewhere-btn { background: #FFB39E; color: #650B00; }
+  html.vw-night .vw-status { background: #12151C; color: #F1F5F9; }
+  html.vw-night .vw-status.vw-error { border-left-color: #F87171; }
+  html.vw-night .vw-error-title { color: #F87171; }
+  html.vw-night .vw-elsewhere-btn { background: #60A5FA; color: #0B1F44; }
 }
 
 /*

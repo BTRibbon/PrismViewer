@@ -7,6 +7,16 @@
         android:title="@string/search_in_document"
         android:visible="false"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_samsung_notes"
+        android:title="@string/continue_in_samsung_notes"
+        android:visible="true"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_open_elsewhere"
+        android:title="@string/open_elsewhere"
+        android:visible="true"
+        app:showAsAction="never" />
     <!-- Contents, hidden until the page sends a list: a PDF's outline, a Word document's
          headings or a book's own, shown full screen by ContentsList.kt. Issues #50 and #79.
          Then Text size, a book's and a text file's. -->

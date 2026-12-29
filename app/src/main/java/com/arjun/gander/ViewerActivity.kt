@@ -17,6 +17,7 @@ import android.os.Looper
 import android.print.PrintManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -184,6 +185,9 @@ open class ViewerActivity : AppCompatActivity() {
     /** The prose page drew a presentation as an outline, whose note offers Open in another app. */
     private var outlineShown = false
 
+    /** The kind currently shown in the viewer, for Samsung Notes handoff decisions. */
+    private var currentKind: FileKind = FileKind.UNSUPPORTED
+
     /** Hands the file on show to another app, for that card's button. */
     private var openElsewhere: (() -> Unit)? = null
 
@@ -317,6 +321,7 @@ open class ViewerActivity : AppCompatActivity() {
         }
 
         fun show(kind: FileKind) {
+            currentKind = kind
             when (kind) {
                 FileKind.IMAGE, FileKind.IMAGE_WEB -> {
                     photos.floatOverPicture()
@@ -381,9 +386,13 @@ open class ViewerActivity : AppCompatActivity() {
         }
         if (detected != FileKind.UNSUPPORTED) return show(detected)
         // What neither the name nor the type places goes by its first bytes. One opened as text
-        // has a line under its name saying so. One that can't be read gets the card.
+        // has a line under its name saying so. Any binary file opens in the Universal Inspector.
         offMain({ kind: FileKind ->
-            if (kind == FileKind.TEXT) toolbar.subtitle = getString(R.string.unknown_shown_as_text)
+            when (kind) {
+                FileKind.TEXT -> toolbar.subtitle = getString(R.string.unknown_shown_as_text)
+                FileKind.UNSUPPORTED -> toolbar.subtitle = getString(R.string.binary_inspector_subtitle)
+                else -> Unit
+            }
             show(kind)
         }) { app ->
             runCatching {
@@ -539,7 +548,35 @@ open class ViewerActivity : AppCompatActivity() {
             shareFile(uri, ext, mime)
             true
         }
-        openElsewhere = { openInAnotherApp(uri, ext, mime) }
+        openElsewhere = { openInAnotherApp(uri, name, ext, mime) }
+        toolbar.menu.findItem(R.id.action_open_elsewhere)?.setOnMenuItemClickListener {
+            openInAnotherApp(uri, name, ext, mime)
+            true
+        }
+        toolbar.menu.findItem(R.id.action_samsung_notes)?.apply {
+            isVisible = SamsungNotesBridge.isInstalled(this@ViewerActivity)
+            setOnMenuItemClickListener {
+                val bar = findViewById<LinearProgressIndicator>(R.id.saveProgress)
+                SamsungNotesBridge.openInSamsungNotes(
+                    activity = this@ViewerActivity,
+                    sourceUri = uri,
+                    displayName = name,
+                    ext = ext,
+                    mime = mime,
+                    kind = currentKind,
+                    webView = webView,
+                    onBusy = { busy ->
+                        if (busy) {
+                            bar.isIndeterminate = true
+                            bar.visibility = View.VISIBLE
+                        } else if (!copier.saving) {
+                            bar.visibility = View.GONE
+                        }
+                    }
+                )
+                true
+            }
+        }
         toolbar.menu.findItem(R.id.action_save_copy).setOnMenuItemClickListener {
             copySource = uri
             createDocument.type = mime
@@ -714,19 +751,34 @@ open class ViewerActivity : AppCompatActivity() {
      * Offers the file to the apps that open its type, for a file Gander could not show. Not to
      * Gander itself, for the reason Share gives.
      */
-    private fun openInAnotherApp(uri: Uri, ext: String, mime: String?) {
-        val outUri = outgoingUri(uri)
+    private fun openInAnotherApp(uri: Uri, name: String, ext: String, mime: String?) {
+        val resolvedMime = mime ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+        val outUri = outgoingUri(uri) ?: SamsungNotesBridge.copyToShareableUri(this, uri, name, ext)
         if (outUri == null) {
             Toast.makeText(this, R.string.open_elsewhere_failed, Toast.LENGTH_SHORT).show()
             return
         }
         val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(outUri, mime ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*")
+            .setDataAndType(outUri, resolvedMime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val chooser = Intent.createChooser(view, getString(R.string.open_elsewhere))
             .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, ViewerActivity::class.java)))
         runCatching { startActivity(chooser) }
-            .onFailure { Toast.makeText(this, R.string.open_elsewhere_failed, Toast.LENGTH_SHORT).show() }
+            .onFailure {
+                // Fallback with fresh cache copy in case the sender's URI wasn't delegatable
+                val cachedUri = SamsungNotesBridge.copyToShareableUri(this, uri, name, ext)
+                if (cachedUri != null && cachedUri != outUri) {
+                    val retry = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(cachedUri, resolvedMime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val retryChooser = Intent.createChooser(retry, getString(R.string.open_elsewhere))
+                        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, ViewerActivity::class.java)))
+                    runCatching { startActivity(retryChooser) }
+                        .onFailure { Toast.makeText(this, R.string.open_elsewhere_failed, Toast.LENGTH_SHORT).show() }
+                } else {
+                    Toast.makeText(this, R.string.open_elsewhere_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
     }
 
     /**
@@ -919,8 +971,8 @@ open class ViewerActivity : AppCompatActivity() {
             // The outline of a PowerPoint 97-2003 file has the button too. The prose page runs no
             // script of the file's, so only Gander's own code there can have said "outline"
             PortMessage.Outline -> if (kind == FileKind.PROSE) outlineShown = true
-            // Only once the card or the outline that has the button is up
-            PortMessage.OpenElsewhere -> if (documentFailed || outlineShown) openElsewhere?.invoke()
+            // Only once the card, the outline, or the universal binary inspector is up
+            PortMessage.OpenElsewhere -> if (documentFailed || outlineShown || kind == FileKind.UNSUPPORTED) openElsewhere?.invoke()
             // Anything else came from the document rather than from
             // the renderer, and is dropped without a word.
             null -> Unit
@@ -1107,6 +1159,8 @@ open class ViewerActivity : AppCompatActivity() {
                 .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
                 .build(),
             uri, kind, documentMime(ext),
+            name = name,
+            ext = ext,
             openedIn = intent.getStringExtra(EXTRA_FOLDER),
             simplePdf = { simplePdf },
         )
@@ -1116,11 +1170,12 @@ open class ViewerActivity : AppCompatActivity() {
                 // The viewers that search from inside the page need a way to answer, and a
                 // paged document a way to report its pages and hear night mode
                 if (PageChannel.handedTo(kind, pageSearches)) openChannel(view, kind)
-                // The unknown-format card's View as text turns the page into the text page, which
-                // the WebView's own find searches. Only a page served from Gander's own address.
+                // The unknown-format / binary inspector's View as text turns the page into the text page,
+                // which the WebView's own find searches. Only a page served from our own address.
                 if (kind == FileKind.UNSUPPORTED && webView === view) {
                     val text = url.toUri().let { it.host == ASSET_HOST && it.path?.endsWith("/text.html") == true }
                     findViewById<MaterialToolbar>(R.id.toolbar).menu.findItem(R.id.action_search)?.isVisible = text
+                    if (text) findViewById<MaterialToolbar>(R.id.toolbar).subtitle = getString(R.string.unknown_shown_as_text)
                 }
             }
 
